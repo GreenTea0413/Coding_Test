@@ -1,68 +1,74 @@
 import java.util.*;
-
 class Solution {
     public String[] solution(String[] expressions) {
-        // 10진수아님! (2 ~ 9진법 중 하나입니다.)
-        // 이거 숫자만 빼내기 만약에 X가 있으면 거르기
-        // 1 4 3 1 7 -> 7이있으니까 여기는 8 진수 아니면 9진수임!
-        int maxDigit = 0;
-        for(String exp : expressions){
-            String[] s = exp.split(" ");
-            
-            for(int idx : new int[]{0, 2, 4}){
-                if(s[idx].equals("X")) continue;
-                for(char c : s[idx].toCharArray()){
-                    maxDigit = Math.max(maxDigit, c - '0');
+        List<String> answer = new ArrayList<>();
+        List<Integer> idxList = new ArrayList<>();
+        int len = expressions.length;
+        int minDigit = 0;
+        
+        // 수식의 위치가 정해져있으니 숫자만 빼서 최대 진수 미리 구하기
+        for(int i = 0; i < len; i++){
+            String[] arr = expressions[i].split(" ");
+                
+            for(int j = 0; j < 5; j += 2){
+                String[] n = arr[j].split("");
+                for(String m : n){
+                    if(m.equals("X")) {idxList.add(i);  continue;}
+                    minDigit = Math.max(Integer.parseInt(m), minDigit);
                 }
             }
         }
         
-        // 이제 진수 최소를 구했으니까 저게 7이니까 8 ~ 9까지
-        // X가 없는 식들 가져와서 14 -> 7진수 일때랑 3 -> 7 진수 일 때 더한게 17의 7진수의 값이 맞으면?
-        // 진수 가능한거 담기
-        List<Integer> digits = new ArrayList<>(); 
-        for(int i = maxDigit + 1; i < 10; i++){
-            // 하나라도 그 진수가 안맞으면 바로 아웃!
+        List<Integer> digitList = new ArrayList<>();
+        
+        // 이제 진수 하나씩 해서 숫자 맞는거 찾는거임
+        for(int k = minDigit + 1; k <= 9; k++){
             boolean check = true;
-            for(String exp : expressions){
-                String[] s = exp.split(" ");
-                if(s[4].equals("X")) continue;
+            
+            for(int i = 0; i < len; i++){
+                String[] arr = expressions[i].split(" ");
+                if(arr[4].equals("X")) continue;
+                // 0 2 4에서 각 숫자자리에 맞게 k 곱하면 되겠네 그리고 0 + 2 -> 4가되야하네
+                int n0 = calculate(arr[0], k);
+                int n2 = calculate(arr[2], k);
+                int n4 = calculate(arr[4], k);
                 
-                if(calc(s, i) != Integer.parseInt(s[4], i)) {
-                    check = false;
+                int result = arr[1].equals("+") ? n0 + n2 : n0 - n2;
+                if(result != n4) {
+                    check= false;
                     break;
                 }
             }
-            if(check) digits.add(i);
+            if(check) digitList.add(k);
         }
         
-        // 진수 다 구했으면 이제 X 찾으러 가야함
-        
-        List<String> answer = new ArrayList<>();
-        
-        for(String exp : expressions){
-            String[] s = exp.split(" ");
-            if(!s[4].equals("X")) continue;
-            
-            // 여기서 진수 구한걸로 calc하기 -> 그 구한걸 다시 진수로 나누기
-            // 근데 만약에 X의 값이 여러개다? 그러면 ? 1개라면 1개 그대로 내보내기
-            Set<String> set = new HashSet<>();
-            for(int d : digits) set.add(Integer.toString(calc(s, d), d));
-            
-            StringBuilder sb = new StringBuilder();
-            sb.append(s[0] + " " + s[1] + " " + s[2] + " " + s[3] + " ");
-            if(set.size() > 1) sb.append("?");
-            else sb.append(set.iterator().next());
-            
-            answer.add(sb.toString());
+        for(int idx : idxList){
+            Set<String> check = new HashSet<>();
+            String[] arr = expressions[idx].split(" ");
+            for(int d : digitList){
+                int n0 = calculate(arr[0], d);
+                int n2 = calculate(arr[2], d);
+                int result = arr[1].equals("+") ? n0 + n2 : n0 - n2;
+                
+                check.add(Integer.toString(result, d));
+            }
+            String temp = arr[0] + " " + arr[1] + " " + arr[2] + " " + arr[3] + " ";
+            if(check.size() > 1) temp += "?";
+            else temp += String.valueOf(check.iterator().next());
+            answer.add(temp);
         }
-        
         return answer.toArray(new String[0]);
     }
     
-    int calc(String[] s, int digit){
-        return s[1].equals("+") 
-            ? Integer.parseInt(s[0], digit) + Integer.parseInt(s[2], digit) 
-            : Integer.parseInt(s[0], digit) - Integer.parseInt(s[2], digit);
+    int calculate(String s, int k){
+        String[] arr = s.split("");
+        int l = arr.length;
+        int sum = 0;
+        
+        for(int i = 0; i < l; i++){
+            sum +=  Math.pow(k, l - 1 - i) * Integer.parseInt(arr[i]);
+        }
+        
+        return sum;
     }
 }
